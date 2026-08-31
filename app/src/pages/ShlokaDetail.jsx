@@ -1,19 +1,22 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import shlokas from '../data/shlokas.js'
+import shlokas, { deities } from '../data/shlokas.js'
 import { useProgress } from '../hooks/useProgress.js'
+import { sortShlokas, findShlokaIndex } from '../lib/shlokaUtils.js'
+import ShlokaLine from '../components/ShlokaLine.jsx'
+import NamesList from '../components/NamesList.jsx'
 
 export default function ShlokaDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const sorted = [...shlokas].sort((a, b) => a.order - b.order)
-  const idx = sorted.findIndex((s) => s.id === id)
+  const sorted = sortShlokas(shlokas)
+  const idx = findShlokaIndex(sorted, id)
   const shloka = sorted[idx]
   const { chantedToday, toggleChanted } = useProgress(sorted.length)
 
   if (!shloka) {
     return (
       <div className="empty-state">
-        Shloka not found. <Link to="/">Go back</Link>
+        Shloka not found. <Link to="/">Go back to all shlokas</Link>
       </div>
     )
   }
@@ -21,6 +24,7 @@ export default function ShlokaDetail() {
   const prev = sorted[idx - 1]
   const next = sorted[idx + 1]
   const done = !!chantedToday[shloka.id]
+  const deity = deities[shloka.deity]
 
   return (
     <>
@@ -30,7 +34,12 @@ export default function ShlokaDetail() {
 
       <div className="detail-header">
         <div className="detail-title">
-          <h1>{shloka.title}</h1>
+          <h1>
+            <span className="deity-icon" aria-hidden="true">
+              {deity?.icon}
+            </span>{' '}
+            {shloka.title}
+          </h1>
           <p>{shloka.subtitle}</p>
         </div>
         <span className="tag">{shloka.category}</span>
@@ -38,37 +47,41 @@ export default function ShlokaDetail() {
 
       <div className="detail-actions">
         <button type="button" className="pill-btn" onClick={() => navigate(`/chant/${shloka.id}`)}>
-          🕉️ Chant This
+          🕉️ Chant this
         </button>
         <button type="button" className="pill-btn secondary" onClick={() => toggleChanted(shloka.id)}>
           {done ? '✅ Chanted today' : '⬜ Mark chanted today'}
         </button>
       </div>
 
-      {shloka.transliteration && (
+      {shloka.lines && (
         <div className="card">
-          <h2>Transliteration</h2>
-          <div className="transliteration-block">{shloka.transliteration}</div>
+          <h2>Verses</h2>
+          <div className="lines-list">
+            {shloka.lines.map((line, i) => (
+              <ShlokaLine key={i} line={line} index={i} />
+            ))}
+          </div>
         </div>
       )}
 
-      {shloka.unavailableNote && (
+      {shloka.names && (
         <div className="card">
-          <h2>A note on this text</h2>
-          <p className="unavailable-note">{shloka.unavailableNote}</p>
+          <h2>Names</h2>
+          <NamesList names={shloka.names} />
         </div>
       )}
 
-      {shloka.meaning && (
+      {shloka.overallMeaning && (
         <div className="card">
-          <h2>Meaning</h2>
-          <p className="meaning-block">{shloka.meaning}</p>
+          <h2>Overall meaning</h2>
+          <p className="meaning-block">{shloka.overallMeaning}</p>
         </div>
       )}
 
       {shloka.context && (
         <div className="card">
-          <h2>Context &amp; Significance</h2>
+          <h2>Spiritual and philosophical significance</h2>
           <p className="context-block">{shloka.context}</p>
         </div>
       )}

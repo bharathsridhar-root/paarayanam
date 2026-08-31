@@ -1,12 +1,47 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import shlokas, { categories } from '../data/shlokas.js'
+import shlokas, { categories, deities } from '../data/shlokas.js'
 import { useProgress } from '../hooks/useProgress.js'
+import { sortShlokas } from '../lib/shlokaUtils.js'
+import Rangoli from '../components/Rangoli.jsx'
+
+const USPS = [
+  {
+    icon: '🔤',
+    title: 'Three scripts, one tap',
+    text: 'Switch instantly between Sanskrit, Tamil and easy spoken English. No book gives you that.',
+  },
+  {
+    icon: '📖',
+    title: 'Meaning beside every word',
+    text: 'Line by line and word by word meanings sit right next to the verse, not in a separate glossary.',
+  },
+  {
+    icon: '🕯️',
+    title: 'A calm chanting mode',
+    text: 'Large, glowing text that scrolls and highlights itself at your pace, hands free while you chant.',
+  },
+  {
+    icon: '🔥',
+    title: 'Daily streaks, not dust',
+    text: 'A printed book cannot remember whether you chanted today. This does, and quietly cheers you on.',
+  },
+  {
+    icon: '🔎',
+    title: 'Find any verse in seconds',
+    text: 'Search across every shloka and all one thousand and eight names instantly, no flipping pages.',
+  },
+  {
+    icon: '📱',
+    title: 'Always in your pocket',
+    text: 'Free, always up to date, and with you on any phone, no printing or carrying a heavy book required.',
+  },
+]
 
 export default function Home() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
-  const sorted = useMemo(() => [...shlokas].sort((a, b) => a.order - b.order), [])
+  const sorted = useMemo(() => sortShlokas(shlokas), [])
   const { chantedToday, toggleChanted, doneCount, percent, streak } = useProgress(sorted.length)
 
   const filtered = useMemo(() => {
@@ -15,8 +50,7 @@ export default function Home() {
       const matchesQuery =
         !query.trim() ||
         s.title.toLowerCase().includes(query.toLowerCase()) ||
-        s.subtitle?.toLowerCase().includes(query.toLowerCase()) ||
-        s.transliteration?.toLowerCase().includes(query.toLowerCase())
+        s.subtitle?.toLowerCase().includes(query.toLowerCase())
       return matchesCategory && matchesQuery
     })
   }, [sorted, category, query])
@@ -24,10 +58,11 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <h1>Shlokas for Daily Chanting</h1>
+        <Rangoli className="hero-rangoli" size={72} />
+        <h1>Shlokas for daily chanting</h1>
         <p>
-          A guided journey through classical Sanskrit shlokas — in the traditional paarayanam order — with
-          transliteration, meaning and context to deepen your practice.
+          A guided journey through classical Sanskrit shlokas, in the traditional paarayanam order, with
+          transliteration, word by word meaning and spiritual context to deepen your practice.
         </p>
       </section>
 
@@ -44,7 +79,7 @@ export default function Home() {
           </div>
         </div>
         <Link to="/chant" className="pill-btn">
-          🕉️ Chant Mode
+          🕉️ Chant mode
         </Link>
       </div>
 
@@ -52,7 +87,7 @@ export default function Home() {
         <input
           className="search-input"
           type="search"
-          placeholder="Search shlokas by name or text…"
+          placeholder="Search shlokas by name…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -76,14 +111,30 @@ export default function Home() {
           <ShlokaRow key={s.id} shloka={s} done={!!chantedToday[s.id]} onToggle={() => toggleChanted(s.id)} />
         ))}
       </div>
+
+      <section className="usp-section">
+        <h2 className="usp-heading">Why chant here instead of a PDF or a printed book</h2>
+        <div className="usp-grid">
+          {USPS.map((u) => (
+            <div className="usp-card" key={u.title}>
+              <span className="usp-icon">{u.icon}</span>
+              <h3>{u.title}</h3>
+              <p>{u.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   )
 }
 
 function ShlokaRow({ shloka, done, onToggle }) {
+  const deity = deities[shloka.deity]
   return (
     <div className="shloka-card">
-      <div className="shloka-index">{shloka.order}</div>
+      <div className="shloka-index" title={deity?.label}>
+        {deity ? deity.icon : shloka.order}
+      </div>
       <Link to={`/shloka/${shloka.id}`} className="shloka-card-body">
         <h3>{shloka.title}</h3>
         <p>{shloka.subtitle}</p>
